@@ -32,8 +32,8 @@ This project represents the **MVP (Minimum Viable Product)** of a scalable SaaS 
 * 📎 **File Upload Support**
   Upload PDF, DOCX, or TXT documents for analysis.
 
-* 🔐 **Privacy-Friendly (MVP Level)**
-  Processes text without permanent storage (no database yet).
+* 🗄️ **Scan History**
+  Stores recent scan summaries in a local SQLite database or configured PostgreSQL database.
 
 ---
 
@@ -134,11 +134,10 @@ If you are using the provided virtual environment, activate it first:
 
 ## ⚠️ Limitations (MVP)
 
-* Uses a **small internal dataset**
-* Web search is **basic and not fully reliable**
-* File upload support is available for PDF, DOCX, and TXT
-* No user accounts or saved history
-* Not production-grade accuracy (yet)
+* Uses a **small internal semantic reference dataset**
+* Web matching depends on third-party search results and is not fully reliable
+* No user accounts or per-user history
+* Not production-grade accuracy or legal evidence
 
 ---
 
@@ -146,7 +145,7 @@ If you are using the provided virtual environment, activate it first:
 
 * 📂 Expanded file upload support and document parsing improvements
 * 🧑‍💻 User authentication system
-* 🗄️ Database for storing scans
+* 🗄️ Per-user database history and retention controls
 * 🌍 Large-scale web & academic corpus integration
 * 🤖 AI-generated content detection
 * 🔗 LMS integrations (Moodle, Canvas, etc.)

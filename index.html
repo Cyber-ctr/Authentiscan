@@ -3,116 +3,253 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Authentiscan AI-powered plagiarism detection platform for academic integrity." />
-  <meta name="keywords" content="plagiarism detection, AI plagiarism checker, academic integrity, Authentiscan" />
-  <meta name="author" content="Authentiscan" />
-
-  <title>Authentiscan | AI Plagiarism Detection Platform</title>
+  <meta name="description" content="Authentiscan uses semantic AI and web-assisted checks to help identify copied and paraphrased content." />
+  <meta name="theme-color" content="#07111f" />
+  <title>Authentiscan | AI-Powered Similarity Scanner</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <link rel="icon" type="image/png" sizes="16x16" href="/static/logo/logo.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="32x32" href="/static/logo/logo.png" />
   <link rel="apple-touch-icon" href="/static/logo/logo.png" />
-
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 
 <body>
-  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-orb ambient-orb-one"></span>
+    <span class="ambient-orb ambient-orb-two"></span>
+    <span class="ambient-grid"></span>
+  </div>
 
-  <!-- NAVIGATION -->
-  <nav class="navbar" role="navigation" aria-label="Main navigation">
-    <div class="logo">
-      <img src="/static/logo/logo.png" alt="Authentiscan logo" width="120" height="120" />
-    </div>
+  <header class="site-header" id="site-header">
+    <nav class="navbar container" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Authentiscan home">
+        <img src="/static/logo/logo.png" alt="" width="48" height="48" />
+        <span>Authentiscan</span>
+      </a>
 
-    <div class="nav-links" role="menu">
-      <a href="#scanner" role="menuitem">Scanner</a>
-      <a href="#results" role="menuitem">Results</a>
-      <a href="#about" role="menuitem">About</a>
-    </div>
-  </nav>
+      <div class="nav-links">
+        <a href="#scanner">Scanner</a>
+        <a href="#results">Results</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#history">History</a>
+      </div>
 
-  <!-- HERO SECTION -->
-  <main>
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero-text">
-        <div class="badge" aria-hidden="true">AI-Powered Academic Integrity Platform</div>
+      <a class="nav-cta" href="#scanner">
+        Start a scan
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+      </a>
+    </nav>
+  </header>
 
-        <h1 id="hero-heading">Detect plagiarism beyond copy &amp; paste.</h1>
+  <main id="top">
+    <section class="hero container" aria-labelledby="hero-heading">
+      <div class="hero-copy reveal">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          AI-assisted academic integrity
+        </div>
 
-        <p>
-          Authentiscan combines semantic AI analysis, machine learning, and web-assisted similarity detection to identify copied and paraphrased academic content in real time.
+        <h1 id="hero-heading">Make every word <span>authentic.</span></h1>
+
+        <p class="hero-lede">
+          Scan text or documents for semantic similarity and potential web matches in one clear, focused workspace.
         </p>
 
-        <div class="hero-buttons">
-          <button class="primary-btn" type="button" onclick="document.getElementById('scanner').scrollIntoView({behavior:'smooth'})">
-            Try Live Demo
+        <div class="hero-actions">
+          <button class="button button-primary" id="hero-start-button" type="button">
+            Scan your content
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
           </button>
+          <a class="button button-ghost" href="#how-it-works">See how it works</a>
+        </div>
+
+        <div class="trust-row" aria-label="Platform capabilities">
+          <div>
+            <strong>Sentence</strong>
+            <span>level analysis</span>
+          </div>
+          <div>
+            <strong>PDF, DOCX</strong>
+            <span>&amp; TXT support</span>
+          </div>
+          <div>
+            <strong>Private</strong>
+            <span>local-first workflow</span>
+          </div>
         </div>
       </div>
 
-      <!-- SCANNER -->
-      <aside class="hero-card" id="scanner" aria-labelledby="scanner-heading">
-        <h2 id="scanner-heading" class="sr-only">Scanner</h2>
-
-        <label for="text" class="sr-only">Paste academic content here</label>
-        <textarea id="text" placeholder="Paste academic content here..." aria-label="Text input for plagiarism scan" rows="10"></textarea>
-
-        <div class="file-wrap">
-          <p>Or upload a document (.pdf, .docx, .txt)</p>
-
-          <label for="fileInput" class="sr-only">Upload document</label>
-          <input type="file" id="fileInput" accept=".pdf,.docx,.txt" title="Upload document" />
-        </div>
-
-        <div class="controls">
-          <button id="scan-button" class="scan-btn" type="button" onclick="scan()">Scan Document</button>
-
-          <div id="loading" class="loading" style="display:none;" role="status" aria-live="polite">
-            Please be patient — we are analyzing your content...
+      <aside class="scanner-shell reveal" id="scanner" aria-labelledby="scanner-heading">
+        <div class="scanner-glow" aria-hidden="true"></div>
+        <div class="scanner-card">
+          <div class="scanner-header">
+            <div>
+              <span class="scanner-kicker">Similarity scanner</span>
+              <h2 id="scanner-heading">Check your document</h2>
+            </div>
+            <span class="status-pill"><i></i> Ready</span>
           </div>
 
-          <button id="report-button" class="secondary-btn" type="button" style="display:none;" onclick="downloadReport()" aria-hidden="true" disabled>
-            Download PDF Report
-          </button>
+          <div class="mode-tabs" role="tablist" aria-label="Choose scan input">
+            <button class="mode-tab active" id="text-tab" type="button" role="tab" aria-selected="true" aria-controls="text-panel" data-mode="text">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>
+              Paste text
+            </button>
+            <button class="mode-tab" id="upload-tab" type="button" role="tab" aria-selected="false" aria-controls="upload-panel" data-mode="file">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/></svg>
+              Upload file
+            </button>
+          </div>
+
+          <div class="mode-panel active" id="text-panel" role="tabpanel" aria-labelledby="text-tab">
+            <label class="field-label" for="text">Content to analyze</label>
+            <div class="textarea-wrap">
+              <textarea id="text" rows="9" maxlength="50000" placeholder="Paste your essay, article, or paragraph here..."></textarea>
+              <button class="clear-text-button" id="clear-text-button" type="button" hidden>Clear</button>
+            </div>
+            <div class="field-meta">
+              <span>Minimum 10 characters</span>
+              <span><b id="char-count">0</b> / 50,000</span>
+            </div>
+          </div>
+
+          <div class="mode-panel" id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" hidden>
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input type="file" id="fileInput" accept=".pdf,.docx,.txt" />
+              <span class="dropzone-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/></svg>
+              </span>
+              <strong>Drop a document here</strong>
+              <span>or click to browse</span>
+              <small>PDF, DOCX or TXT · up to 5 MB</small>
+            </label>
+            <div class="file-details" id="file-details" hidden>
+              <span class="file-icon">DOC</span>
+              <div>
+                <strong id="file-name"></strong>
+                <span id="file-size"></span>
+              </div>
+              <button id="remove-file-button" type="button" aria-label="Remove selected file">&times;</button>
+            </div>
+          </div>
+
+          <div class="scanner-actions">
+            <button class="button button-primary scan-button" id="scan-button" type="button">
+              <span class="button-label">Run similarity scan</span>
+              <span class="button-spinner" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+            </button>
+            <button class="button button-secondary" id="report-button" type="button" hidden disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v5h5M10 13h5M10 17h5"/></svg>
+              Download report
+            </button>
+          </div>
+
+          <div class="scan-status" id="loading" role="status" aria-live="polite" hidden>
+            <span class="scan-pulse"></span>
+            <div>
+              <strong>Analyzing your content</strong>
+              <small>This can take a moment for longer documents.</small>
+            </div>
+          </div>
         </div>
       </aside>
     </section>
 
-    <!-- RESULTS -->
-    <section class="results-section" id="results" aria-labelledby="results-heading">
-      <h2 id="results-heading" class="sr-only">Results</h2>
-      <div id="result" aria-live="polite"></div>
+    <section class="results-section section container" id="results" aria-labelledby="results-heading">
+      <div class="section-heading reveal">
+        <div>
+          <span class="section-kicker">Scan results</span>
+          <h2 id="results-heading">Clarity at every sentence</h2>
+        </div>
+        <p>Your latest analysis appears here with an overall score and sentence-level detail.</p>
+      </div>
+
+      <div id="result" aria-live="polite">
+        <div class="empty-result reveal">
+          <div class="empty-result-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l4 4v14H4V3h4zm8 0v5h5M8 12h8M8 16h5"/></svg>
+          </div>
+          <div>
+            <h3>Your analysis will appear here</h3>
+            <p>Paste text or upload a document, then run a scan to see the similarity breakdown.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- ABOUT -->
-    <section class="about-section" id="about" aria-labelledby="about-heading">
-      <h2 id="about-heading">Why Authentiscan?</h2>
+    <section class="how-section section" id="how-it-works" aria-labelledby="how-heading">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">Simple by design</span>
+            <h2 id="how-heading">From input to insight in three steps</h2>
+          </div>
+          <p>A focused workflow that keeps the analysis understandable and actionable.</p>
+        </div>
 
-      <div class="about-card">
-        <p>
-          Authentiscan is designed to help educational institutions, researchers, and professionals uphold academic integrity through intelligent, AI-powered plagiarism analysis.
-        </p>
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <span class="step-number">01</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>
+            </div>
+            <h3>Add your content</h3>
+            <p>Paste text directly or upload a PDF, DOCX, or TXT document.</p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-number">02</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M19 3v6m-3-3h6"/></svg>
+            </div>
+            <h3>Run the scan</h3>
+            <p>Semantic AI compares your text against the built-in reference set.</p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-number">03</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/></svg>
+            </div>
+            <h3>Review the signal</h3>
+            <p>Explore overall and sentence-level scores, then export a PDF report.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="history-section section container" id="history" aria-labelledby="history-heading">
+      <div class="section-heading reveal">
+        <div>
+          <span class="section-kicker">Recent activity</span>
+          <h2 id="history-heading">Scan history</h2>
+        </div>
+        <p>Your most recent scans are kept available for quick reference.</p>
+      </div>
+      <div id="history-container" class="history-grid">
+        <div class="history-loading">Loading recent scans...</div>
       </div>
     </section>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer" role="contentinfo">
-    <p>© 2026 Authentiscan — AI-Powered Academic Integrity System</p>
+  <footer class="footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top" aria-label="Authentiscan home">
+        <img src="/static/logo/logo.png" alt="" width="38" height="38" />
+        <span>Authentiscan</span>
+      </a>
+      <p>AI-assisted similarity analysis for a more authentic academic workflow.</p>
+      <span>© 2026 Authentiscan</span>
+    </div>
   </footer>
 
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
   <noscript>
-    <div class="no-js-warning">
-      JavaScript is required for the live scanner. Please enable JavaScript or use the upload feature.
-    </div>
+    <div class="no-js-warning">JavaScript is required for the live scanner.</div>
   </noscript>
 
-  <!-- JAVASCRIPT -->
   <script src="/static/script.js" defer></script>
 </body>
 </html>

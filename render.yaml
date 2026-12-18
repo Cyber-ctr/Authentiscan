@@ -2,6 +2,17 @@ services:
   - type: web
     name: authentiscan-api
     runtime: python
-    buildCommand: ""
-    startCommand: uvicorn main:app --host 0.0.0.0 --port 10000
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: authentiscan-db
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        value: https://authentiscan-api.onrender.com
+
+databases:
+  - name: authentiscan-db
+    plan: free
     

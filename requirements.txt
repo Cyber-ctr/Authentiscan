@@ -19,11 +19,14 @@ python-multipart
 PyPDF2
 python-docx
 reportlab
+striprtf
+odfpy
 
 slowapi
 bleach
 
-python-magic-bin
+python-magic
+python-magic-bin; platform_system == "Windows"
 
 httpx
 huggingface_hub
@@ -38,3 +41,7 @@ websockets
 sqlalchemy
 psycopg2-binary
 asyncpg
+
+passlib[bcrypt]
+python-jose[cryptography]
+email-validator

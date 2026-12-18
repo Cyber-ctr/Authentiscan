@@ -5,7 +5,8 @@ from fastapi import (
     UploadFile,
     File,
     Request,
-    Depends
+    Depends,
+    BackgroundTasks,
 )
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
 from sentence_transformers import SentenceTransformer, util
+from bs4 import BeautifulSoup
 
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -45,6 +47,8 @@ import uvicorn
 import os
 import re
 import datetime
+import html
+import tempfile
 
 # ---------------------------
 # CONFIG
@@ -59,6 +63,12 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 
 MODEL_NAME = "paraphrase-MiniLM-L3-v2"
 BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 # ---------------------------
 # APP
@@ -67,7 +77,7 @@ BASE_DIR = Path(__file__).resolve().parent
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # ---------------------------
 # RATE LIMITER
@@ -82,10 +92,10 @@ app.state.limiter = limiter
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # ---------------------------
@@ -170,7 +180,7 @@ def web_search(query: str) -> List[str]:
         url = f"https://duckduckgo.com/html/?q={encoded_query}"
         headers = {"User-Agent": "Mozilla/5.0"}
         response = requests.get(url, headers=headers, timeout=5)
-        from bs4 import BeautifulSoup
+        response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")
         results = soup.find_all("a", class_="result__a")
         return [r.get_text() for r in results[:5]]
@@ -199,27 +209,55 @@ def validate_file(filename: str, file_bytes: bytes):
     if mime not in allowed_mimes:
         raise HTTPException(status_code=400, detail="Suspicious file detected.")
 
+
+def extract_file_text(filename: str, file_bytes: bytes) -> str:
+    if filename.endswith(".pdf"):
+        return extract_pdf_text(file_bytes)
+    if filename.endswith(".docx"):
+        return extract_docx_text(file_bytes)
+    if filename.endswith(".txt"):
+        try:
+            return file_bytes.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="TXT files must use UTF-8 encoding.",
+            ) from exc
+    raise HTTPException(status_code=400, detail="Unsupported file type")
+
 # ---------------------------
 # FILE EXTRACTION
 # ---------------------------
 
 
 def extract_pdf_text(file_bytes: bytes) -> str:
-    text = ""
-    reader = PyPDF2.PdfReader(BytesIO(file_bytes))
-    for page in reader.pages:
-        extracted = page.extract_text()
-        if extracted:
-            text += extracted + "\n"
-    return text
+    try:
+        text = ""
+        reader = PyPDF2.PdfReader(BytesIO(file_bytes))
+        for page in reader.pages:
+            extracted = page.extract_text()
+            if extracted:
+                text += extracted + "\n"
+        return text
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read this PDF file.",
+        ) from exc
 
 
 def extract_docx_text(file_bytes: bytes) -> str:
-    text = ""
-    doc = Document(BytesIO(file_bytes))
-    for para in doc.paragraphs:
-        text += para.text + "\n"
-    return text
+    try:
+        text = ""
+        doc = Document(BytesIO(file_bytes))
+        for para in doc.paragraphs:
+            text += para.text + "\n"
+        return text
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read this DOCX file.",
+        ) from exc
 
 # ---------------------------
 # VALIDATION
@@ -295,35 +333,53 @@ def analyze_text(text: str) -> dict:
 
 
 def generate_pdf_report(scan_result: dict) -> str:
-    report_path = "authentiscan_report.pdf"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+        report_path = tmp.name
+
     doc = SimpleDocTemplate(report_path, pagesize=letter)
     styles = getSampleStyleSheet()
     elements = []
 
-    title = Paragraph("<b>Authentiscan Plagiarism Report</b>", styles['Title'])
+    title = Paragraph("<b>Authentiscan Plagiarism Report</b>", styles["Title"])
     elements.append(title)
     elements.append(Spacer(1, 20))
 
-    overall = Paragraph(f"<b>Overall Similarity:</b> {scan_result['overall_similarity']}%", styles['BodyText'])
+    overall = Paragraph(
+        f"<b>Overall Similarity:</b> {html.escape(str(scan_result['overall_similarity']))}%",
+        styles["BodyText"],
+    )
     elements.append(overall)
     elements.append(Spacer(1, 15))
 
     for item in scan_result["details"]:
+        safe_sentence = html.escape(str(item["sentence"]))
+        safe_ai = html.escape(str(item["ai_score"]))
+        safe_web = html.escape(str(item["web_score"]))
+        safe_final = html.escape(str(item["final_score"]))
+        safe_status = html.escape(str(item["status"]))
+
         paragraph = Paragraph(
             f"""
-            <b>Sentence:</b> {item['sentence']}<br/>
-            <b>AI Score:</b> {item['ai_score']}%<br/>
-            <b>Web Score:</b> {item['web_score']}%<br/>
-            <b>Final Score:</b> {item['final_score']}%<br/>
-            <b>Status:</b> {item['status']}
+            <b>Sentence:</b> {safe_sentence}<br/>
+            <b>AI Score:</b> {safe_ai}%<br/>
+            <b>Web Score:</b> {safe_web}%<br/>
+            <b>Final Score:</b> {safe_final}%<br/>
+            <b>Status:</b> {safe_status}
             """,
-            styles['BodyText']
+            styles["BodyText"],
         )
         elements.append(paragraph)
         elements.append(Spacer(1, 15))
 
     doc.build(elements)
     return report_path
+
+
+def remove_temp_file(file_path: str) -> None:
+    try:
+        os.remove(file_path)
+    except OSError as exc:
+        logger.warning(f"Failed to remove temporary report {file_path}: {exc}")
 
 # ---------------------------
 # ROUTES
@@ -382,25 +438,37 @@ def scan_text(request: Request, body: TextRequest, db: Session = Depends(get_db)
 
 @app.post("/upload")
 @limiter.limit("10/minute")
-async def upload_file(request: Request, file: UploadFile = File(...)):
-    filename = file.filename.lower()
-    file_bytes = await file.read()
+async def upload_file(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    filename = (file.filename or "").lower()
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
     validate_file(filename, file_bytes)
 
-    text = ""
-    if filename.endswith(".pdf"):
-        text = extract_pdf_text(file_bytes)
-    elif filename.endswith(".docx"):
-        text = extract_docx_text(file_bytes)
-    elif filename.endswith(".txt"):
-        text = file_bytes.decode("utf-8", errors="ignore")
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported file type")
+    text = extract_file_text(filename, file_bytes)
 
     if not text.strip():
         raise HTTPException(status_code=400, detail="No readable text found")
+    if len(text) > MAX_TEXT_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Extracted text exceeds the {MAX_TEXT_LENGTH}-character limit.",
+        )
 
-    return analyze_text(text)
+    result = analyze_text(text)
+
+    try:
+        scan_record = ScanHistory(
+            submitted_text=text[:5000],
+            overall_similarity=result.get("overall_similarity", 0),
+            created_at=datetime.datetime.utcnow()
+        )
+        db.add(scan_record)
+        db.commit()
+        db.refresh(scan_record)
+    except Exception as e:
+        logger.error(f"Failed to save upload scan record: {e}")
+        db.rollback()
+
+    return result
 
 # ---------------------------
 # REPORT ROUTE
@@ -409,10 +477,87 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
 
 @app.post("/generate-report")
 @limiter.limit("10/minute")
-def generate_report(request: Request, body: TextRequest):
+def generate_report(
+    request: Request,
+    body: TextRequest,
+    background_tasks: BackgroundTasks,
+):
     result = analyze_text(body.text)
     pdf_path = generate_pdf_report(result)
-    return FileResponse(pdf_path, media_type="application/pdf", filename="Authentiscan_Report.pdf")
+    background_tasks.add_task(remove_temp_file, pdf_path)
+    return FileResponse(
+        pdf_path,
+        media_type="application/pdf",
+        filename="Authentiscan_Report.pdf",
+        background=background_tasks,
+    )
+
+
+@app.post("/generate-report-upload")
+@limiter.limit("10/minute")
+async def generate_report_upload(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+):
+    filename = (file.filename or "").lower()
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
+    validate_file(filename, file_bytes)
+
+    text = extract_file_text(filename, file_bytes)
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="No readable text found")
+    if len(text) > MAX_TEXT_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Extracted text exceeds the {MAX_TEXT_LENGTH}-character limit.",
+        )
+
+    result = analyze_text(text)
+    pdf_path = generate_pdf_report(result)
+    background_tasks.add_task(remove_temp_file, pdf_path)
+    return FileResponse(
+        pdf_path,
+        media_type="application/pdf",
+        filename="Authentiscan_Report.pdf",
+        background=background_tasks,
+    )
+
+
+# ---------------------------
+# HISTORY ROUTE
+# ---------------------------
+
+@app.get("/history")
+def get_history(
+    db: Session = Depends(get_db)
+):
+
+    scans = (
+        db.query(ScanHistory)
+        .order_by(
+            ScanHistory.created_at.desc()
+        )
+        .limit(50)
+        .all()
+    )
+
+    return [
+        {
+            "id": scan.id,
+            "overall_similarity": scan.overall_similarity,
+            "created_at": scan.created_at.strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+            "preview": (
+                scan.submitted_text[:150] + "..."
+                if len(scan.submitted_text) > 150
+                else scan.submitted_text
+            )
+        }
+        for scan in scans
+    ]
+
 
 # ---------------------------
 # START SERVER
