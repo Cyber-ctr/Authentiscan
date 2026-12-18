@@ -2,6 +2,8 @@ document.addEventListener("DOMContentLoaded", initializeApp);
 
 let reportMode = "text";
 let toastTimer;
+let authMode = "login";
+let authToken = localStorage.getItem("authentiscan_token");
 
 function initializeApp() {
   const heroStartButton = document.getElementById("hero-start-button");
@@ -13,6 +15,10 @@ function initializeApp() {
   const clearTextButton = document.getElementById("clear-text-button");
   const removeFileButton = document.getElementById("remove-file-button");
   const dropzone = document.getElementById("dropzone");
+  const authButton = document.getElementById("auth-button");
+  const authModal = document.getElementById("auth-modal");
+  const authForm = document.getElementById("auth-form");
+  const authLogout = document.getElementById("auth-logout");
 
   heroStartButton?.addEventListener("click", () => {
     document.getElementById("scanner")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -51,10 +57,114 @@ function initializeApp() {
 
   scanButton?.addEventListener("click", scan);
   reportButton?.addEventListener("click", downloadReport);
+  authButton?.addEventListener("click", openAuthModal);
+  document.querySelectorAll("[data-close-auth]").forEach((element) => {
+    element.addEventListener("click", closeAuthModal);
+  });
+  document.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+    tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode));
+  });
+  authForm?.addEventListener("submit", submitAuth);
+  authLogout?.addEventListener("click", logout);
+  document.getElementById("retention-button")?.addEventListener("click", saveRetention);
+  document.getElementById("retention-purge-button")?.addEventListener("click", purgeHistory);
+  document.getElementById("corpus-form")?.addEventListener("submit", importCorpus);
+  document.getElementById("corpus-search-form")?.addEventListener("submit", searchCorpus);
+  document.getElementById("lms-form")?.addEventListener("submit", importLmsSubmission);
+  document.getElementById("lms-export-form")?.addEventListener("submit", exportLmsResult);
 
   setupScrollEffects();
   updateCharacterCount();
+  updateAuthUI();
   loadHistory();
+  loadAnalytics();
+}
+
+function authHeaders() {
+  return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+}
+
+function openAuthModal() {
+  const modal = document.getElementById("auth-modal");
+  if (modal) {
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  updateAuthUI();
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById("auth-modal");
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.authMode === mode);
+  });
+
+  const nameInput = document.getElementById("auth-name");
+  const nameLabel = document.getElementById("auth-name-label");
+  const submit = document.getElementById("auth-submit");
+  const title = document.getElementById("auth-title");
+  const isRegister = mode === "register";
+  if (nameInput) {
+    nameInput.hidden = !isRegister;
+    nameInput.required = isRegister;
+  }
+  if (nameLabel) nameLabel.hidden = !isRegister;
+  if (submit) submit.textContent = isRegister ? "Create account" : "Sign in";
+  if (title) title.textContent = isRegister ? "Create your account" : "Sign in to Authentiscan";
+}
+
+function updateAuthUI() {
+  const authButton = document.getElementById("auth-button");
+  const authForm = document.getElementById("auth-form");
+  const authLogout = document.getElementById("auth-logout");
+  if (authButton) authButton.firstChild.textContent = authToken ? "Account " : "Sign in ";
+  if (authForm) authForm.hidden = Boolean(authToken);
+  if (authLogout) authLogout.hidden = !authToken;
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  const email = document.getElementById("auth-email")?.value.trim();
+  const password = document.getElementById("auth-password")?.value;
+  const fullName = document.getElementById("auth-name")?.value.trim();
+  const endpoint = authMode === "register" ? "/auth/register" : "/auth/login";
+  const payload = { email, password };
+  if (authMode === "register") payload.full_name = fullName || null;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Authentication failed.");
+
+    authToken = data.access_token;
+    localStorage.setItem("authentiscan_token", authToken);
+    updateAuthUI();
+    closeAuthModal();
+    showToast(authMode === "register" ? "Account created." : "Signed in.");
+    await Promise.all([loadHistory(), loadAnalytics()]);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+function logout() {
+  authToken = null;
+  localStorage.removeItem("authentiscan_token");
+  updateAuthUI();
+  closeAuthModal();
+  loadHistory();
+  loadAnalytics();
+  showToast("Signed out.");
 }
 
 function setScannerMode(mode) {
@@ -215,14 +325,18 @@ async function scan() {
       validateFile(file);
       const formData = new FormData();
       formData.append("file", file);
-      response = await fetch("/upload", { method: "POST", body: formData });
+      response = await fetch("/upload", {
+        method: "POST",
+        headers: authHeaders(),
+        body: formData,
+      });
       reportMode = "file";
     } else {
       const text = textInput.value.trim();
       validateText(text);
       response = await fetch("/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
       reportMode = "text";
@@ -232,7 +346,7 @@ async function scan() {
     if (!response.ok) throw new Error(data.detail || "The scan could not be completed.");
 
     renderResults(data);
-    await loadHistory();
+    await Promise.all([loadHistory(), loadAnalytics()]);
 
     if (reportButton) {
       reportButton.hidden = false;
@@ -255,15 +369,21 @@ function validateFile(file) {
   if (!file) throw new Error("Choose a document before running the scan.");
 
   const extension = file.name.toLowerCase().split(".").pop();
-  const allowedExtensions = ["pdf", "docx", "txt"];
+  const allowedExtensions = ["pdf", "docx", "txt", "rtf", "html", "htm", "odt"];
   const allowedTypes = [
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "text/plain",
+    "application/rtf",
+    "text/rtf",
+    "text/html",
+    "application/xhtml+xml",
+    "application/vnd.oasis.opendocument.text",
+    "application/xml",
   ];
 
   if (!allowedExtensions.includes(extension) || (file.type && !allowedTypes.includes(file.type))) {
-    throw new Error("Choose a PDF, DOCX, or TXT document.");
+    throw new Error("Choose a PDF, DOCX, TXT, RTF, HTML, or ODT document.");
   }
   if (file.size > 5 * 1024 * 1024) {
     throw new Error("The selected file exceeds the 5 MB limit.");
@@ -286,6 +406,8 @@ function renderResults(data) {
   const category = getScoreCategory(score);
   const details = Array.isArray(data.details) ? data.details : [];
   const sources = Array.isArray(data.web_sources) ? data.web_sources : [];
+  const corpusSources = Array.isArray(data.corpus_sources) ? data.corpus_sources : [];
+  const aiGenerated = data.ai_generated || {};
 
   const detailHtml = details.map((detail) => {
     const detailScore = Math.max(0, Math.min(100, Number(detail.final_score) || 0));
@@ -305,8 +427,9 @@ function renderResults(data) {
     `;
   }).join("");
 
-  const sourceHtml = sources.length
-    ? sources.map((source) => `<p>${escapeHTML(source)}</p>`).join("")
+  const allSources = [...sources, ...corpusSources];
+  const sourceHtml = allSources.length
+    ? allSources.map((source) => `<p>${escapeHTML(source)}</p>`).join("")
     : "<p>No web sources were detected for this scan.</p>";
 
   resultDiv.innerHTML = `
@@ -322,8 +445,9 @@ function renderResults(data) {
         <p>${category.description}</p>
         <div class="summary-meta">
           <span class="summary-chip">${escapeHTML(data.sentence_count || details.length)} sentences analyzed</span>
-          <span class="summary-chip">${sources.length} web source${sources.length === 1 ? "" : "s"}</span>
+          <span class="summary-chip">${allSources.length} source${allSources.length === 1 ? "" : "s"}</span>
           <span class="summary-chip">${category.label} signal</span>
+          <span class="summary-chip">${escapeHTML(aiGenerated.label || "AI signal unavailable")}</span>
         </div>
       </div>
     </div>
@@ -390,13 +514,17 @@ async function downloadReport() {
       validateFile(file);
       const formData = new FormData();
       formData.append("file", file);
-      response = await fetch("/generate-report-upload", { method: "POST", body: formData });
+      response = await fetch("/generate-report-upload", {
+        method: "POST",
+        headers: authHeaders(),
+        body: formData,
+      });
     } else {
       const text = textInput.value.trim();
       validateText(text);
       response = await fetch("/generate-report", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
     }
@@ -428,7 +556,11 @@ async function loadHistory() {
   if (!container) return;
 
   try {
-    const response = await fetch("/history");
+    if (!authToken) {
+      container.innerHTML = '<div class="history-empty">Sign in to view and manage private scan history.</div>';
+      return;
+    }
+    const response = await fetch("/history", { headers: authHeaders() });
     const data = await parseResponse(response);
     if (!response.ok) throw new Error(data.detail || "History is unavailable.");
     if (!Array.isArray(data) || data.length === 0) {
@@ -447,11 +579,210 @@ async function loadHistory() {
           </div>
           <p>${escapeHTML(scan.preview)}</p>
           <time>${escapeHTML(scan.created_at)}</time>
+          <button class="history-delete" type="button" data-delete-history="${scan.id}">Delete</button>
         </article>
       `;
     }).join("");
+    container.querySelectorAll("[data-delete-history]").forEach((button) => {
+      button.addEventListener("click", () => deleteHistory(button.dataset.deleteHistory));
+    });
   } catch (error) {
     container.innerHTML = '<div class="history-empty">Recent scan history could not be loaded.</div>';
+  }
+}
+
+async function deleteHistory(scanId) {
+  try {
+    const response = await fetch(`/history/${scanId}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Unable to delete scan.");
+    await Promise.all([loadHistory(), loadAnalytics()]);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function loadAnalytics() {
+  const count = document.getElementById("analytics-count");
+  const average = document.getElementById("analytics-average");
+  const highest = document.getElementById("analytics-highest");
+  const ai = document.getElementById("analytics-ai");
+  const distribution = document.getElementById("source-distribution");
+
+  if (!authToken) {
+    if (count) count.textContent = "—";
+    if (average) average.textContent = "—";
+    if (highest) highest.textContent = "—";
+    if (ai) ai.textContent = "—";
+    if (distribution) distribution.textContent = "Sign in to view your data.";
+    return;
+  }
+
+  try {
+    const response = await fetch("/analytics", { headers: authHeaders() });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Analytics unavailable.");
+    if (count) count.textContent = data.scan_count;
+    if (average) average.textContent = `${data.average_similarity}%`;
+    if (highest) highest.textContent = `${data.highest_similarity}%`;
+    if (ai) ai.textContent = `${data.average_ai_probability}%`;
+    if (distribution) {
+      const rows = Object.entries(data.source_distribution || {});
+      distribution.innerHTML = rows.length
+        ? rows.map(([name, value]) => `<div class="distribution-row"><span>${escapeHTML(name)}</span><strong>${value}</strong></div>`).join("")
+        : "No scan sources recorded.";
+    }
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function saveRetention() {
+  const input = document.getElementById("retention-days");
+  if (!authToken) {
+    showToast("Sign in to manage retention.");
+    openAuthModal();
+    return;
+  }
+  try {
+    const response = await fetch("/history/retention", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ days: Number(input.value) }),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Unable to save retention.");
+    showToast(`Retention set to ${data.days} days.`);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function purgeHistory() {
+  if (!authToken) {
+    showToast("Sign in to purge history.");
+    openAuthModal();
+    return;
+  }
+  try {
+    const response = await fetch("/history/purge", {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Unable to purge history.");
+    showToast(`${data.deleted} expired scan${data.deleted === 1 ? "" : "s"} removed.`);
+    await Promise.all([loadHistory(), loadAnalytics()]);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function importCorpus(event) {
+  event.preventDefault();
+  if (!authToken) {
+    showToast("Sign in to import corpus sources.");
+    openAuthModal();
+    return;
+  }
+  const url = document.getElementById("corpus-url")?.value;
+  try {
+    const response = await fetch("/corpus/import-url", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Unable to import source.");
+    document.getElementById("corpus-results").innerHTML =
+      `<div class="integration-result"><strong>${escapeHTML(data.title)}</strong><span>Source imported successfully.</span></div>`;
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function searchCorpus(event) {
+  event.preventDefault();
+  if (!authToken) {
+    showToast("Sign in to search the corpus.");
+    openAuthModal();
+    return;
+  }
+  const query = document.getElementById("corpus-query")?.value.trim();
+  try {
+    const response = await fetch(`/corpus/search?q=${encodeURIComponent(query)}`, {
+      headers: authHeaders(),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "Corpus search failed.");
+    document.getElementById("corpus-results").innerHTML = data.length
+      ? data.map((item) => `<div class="integration-result"><strong>${escapeHTML(item.title)}</strong><span>${item.score}% match</span></div>`).join("")
+      : '<div class="integration-result">No matching corpus documents found.</div>';
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function importLmsSubmission(event) {
+  event.preventDefault();
+  if (!authToken) {
+    showToast("Sign in to use LMS integrations.");
+    openAuthModal();
+    return;
+  }
+  const payload = {
+    provider: document.getElementById("lms-provider").value,
+    base_url: document.getElementById("lms-url").value,
+    token: document.getElementById("lms-token").value,
+    course_id: document.getElementById("lms-course").value,
+    assignment_id: document.getElementById("lms-assignment").value,
+    submission_id: document.getElementById("lms-submission").value,
+  };
+  try {
+    const response = await fetch("/lms/import", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "LMS import failed.");
+    renderResults(data);
+    await Promise.all([loadHistory(), loadAnalytics()]);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function exportLmsResult(event) {
+  event.preventDefault();
+  if (!authToken) {
+    showToast("Sign in to export LMS scores.");
+    openAuthModal();
+    return;
+  }
+  const payload = {
+    provider: document.getElementById("lms-provider").value,
+    base_url: document.getElementById("lms-url").value,
+    token: document.getElementById("lms-token").value,
+    course_id: document.getElementById("lms-course").value,
+    assignment_id: document.getElementById("lms-assignment").value,
+    submission_id: document.getElementById("lms-submission").value,
+    score: Number(document.getElementById("lms-export-score").value),
+  };
+  try {
+    const response = await fetch("/lms/export", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse(response);
+    if (!response.ok) throw new Error(data.detail || "LMS export failed.");
+    showToast(`Score exported to ${data.provider}.`);
+  } catch (error) {
+    showToast(error.message);
   }
 }
 

@@ -130,7 +130,7 @@ def export_lms_score(
         url = f"{base_url.rstrip('/')}/webservice/rest/server.php"
         params = {
             "wstoken": token,
-            "wsfunction": "mod_assign_grader_gradingpage",
+            "wsfunction": "mod_assign_save_grade",
             "moodlewsrestformat": "json",
             "assignmentid": assignment_id,
             "userid": submission_id,

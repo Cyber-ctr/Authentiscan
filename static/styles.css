@@ -1151,6 +1151,22 @@ textarea:focus {
   font-size: 10px;
 }
 
+.history-delete {
+  margin-top: 12px;
+  padding: 6px 9px;
+  border: 1px solid rgba(251, 113, 133, 0.2);
+  border-radius: 8px;
+  background: rgba(251, 113, 133, 0.06);
+  color: #fda4af;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.history-delete:hover {
+  background: rgba(251, 113, 133, 0.12);
+}
+
 .history-loading,
 .history-empty {
   grid-column: 1 / -1;
@@ -1206,6 +1222,314 @@ textarea:focus {
 
 .toast[hidden] {
   display: none;
+}
+
+.analytics-section {
+  border-top: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 20%, rgba(59, 130, 246, 0.07), transparent 35%),
+    rgba(255, 255, 255, 0.012);
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.analytics-card,
+.analytics-panel,
+.integration-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(12, 25, 43, 0.72);
+}
+
+.analytics-card {
+  padding: 22px;
+}
+
+.analytics-card span,
+.analytics-card strong {
+  display: block;
+}
+
+.analytics-card span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.analytics-card strong {
+  margin-top: 12px;
+  font-family: "Manrope", sans-serif;
+  font-size: 30px;
+}
+
+.analytics-panels,
+.integration-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.analytics-panel,
+.integration-card {
+  padding: 24px;
+}
+
+.analytics-panel h3,
+.integration-card h3 {
+  font-family: "Manrope", sans-serif;
+  font-size: 17px;
+}
+
+.analytics-panel > p,
+.integration-card > p {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.distribution-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.distribution-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.retention-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.retention-control label {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.retention-control input,
+.integration-card input,
+.integration-card select {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  background: rgba(2, 8, 18, 0.65);
+  color: var(--text);
+}
+
+.retention-control input:focus,
+.integration-card input:focus,
+.integration-card select:focus {
+  border-color: rgba(59, 130, 246, 0.65);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.integration-card form {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.integration-card form label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.integration-card form .button {
+  justify-self: start;
+  margin-top: 3px;
+}
+
+.corpus-search {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.lms-export-form {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.lms-field-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.lms-field-grid div {
+  display: grid;
+  gap: 6px;
+}
+
+.integration-results {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.integration-result {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.integration-result strong,
+.integration-result span {
+  display: block;
+}
+
+.integration-result strong {
+  color: var(--muted-strong);
+}
+
+.integration-result span {
+  margin-top: 3px;
+  color: #71859d;
+  font-size: 10px;
+}
+
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  padding: 20px;
+  place-items: center;
+}
+
+.auth-modal[hidden] {
+  display: none;
+}
+
+.auth-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 8, 18, 0.82);
+  backdrop-filter: blur(12px);
+}
+
+.auth-dialog {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #11233b, #091526);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.55);
+  animation: toast-in 220ms ease-out;
+}
+
+.auth-dialog h2 {
+  margin-top: 8px;
+  font-family: "Manrope", sans-serif;
+  font-size: 25px;
+}
+
+.auth-dialog > p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.auth-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 22px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 22px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(2, 8, 18, 0.55);
+}
+
+.auth-tab {
+  padding: 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auth-tab.active {
+  background: var(--surface-light);
+  color: var(--text);
+}
+
+.auth-dialog form {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.auth-dialog form label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.auth-dialog form input {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  background: rgba(2, 8, 18, 0.65);
+  color: var(--text);
+}
+
+.auth-dialog form input:focus {
+  border-color: rgba(59, 130, 246, 0.65);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.auth-dialog form .button {
+  margin-top: 8px;
+}
+
+.auth-logout {
+  width: 100%;
+  margin-top: 18px;
+  padding: 11px;
+  border: 1px solid rgba(251, 113, 133, 0.25);
+  border-radius: 11px;
+  background: rgba(251, 113, 133, 0.07);
+  color: #fda4af;
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .no-js-warning {
@@ -1285,6 +1609,10 @@ textarea:focus {
 
   .steps-grid,
   .history-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .analytics-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1377,7 +1705,17 @@ textarea:focus {
 
   .detail-grid,
   .steps-grid,
-  .history-grid {
+  .history-grid,
+  .analytics-panels,
+  .integration-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lms-field-grid {
     grid-template-columns: 1fr;
   }
 

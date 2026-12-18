@@ -34,12 +34,13 @@
         <a href="#results">Results</a>
         <a href="#how-it-works">How it works</a>
         <a href="#history">History</a>
+        <a href="#analytics">Analytics</a>
       </div>
 
-      <a class="nav-cta" href="#scanner">
-        Start a scan
+      <button class="nav-cta" id="auth-button" type="button">
+        Sign in
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
-      </a>
+      </button>
     </nav>
   </header>
 
@@ -71,8 +72,8 @@
             <span>level analysis</span>
           </div>
           <div>
-            <strong>PDF, DOCX</strong>
-            <span>&amp; TXT support</span>
+            <strong>7 formats</strong>
+            <span>PDF, DOCX, TXT, RTF, HTML &amp; ODT</span>
           </div>
           <div>
             <strong>Private</strong>
@@ -117,13 +118,13 @@
 
           <div class="mode-panel" id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" hidden>
             <label class="dropzone" id="dropzone" for="fileInput">
-              <input type="file" id="fileInput" accept=".pdf,.docx,.txt" />
+              <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.rtf,.html,.htm,.odt" />
               <span class="dropzone-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/></svg>
               </span>
               <strong>Drop a document here</strong>
               <span>or click to browse</span>
-              <small>PDF, DOCX or TXT · up to 5 MB</small>
+              <small>PDF, DOCX, TXT, RTF, HTML or ODT · up to 5 MB</small>
             </label>
             <div class="file-details" id="file-details" hidden>
               <span class="file-icon">DOC</span>
@@ -231,6 +232,98 @@
         <div class="history-loading">Loading recent scans...</div>
       </div>
     </section>
+
+    <section class="analytics-section section" id="analytics" aria-labelledby="analytics-heading">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">Account insights</span>
+            <h2 id="analytics-heading">Your analytics dashboard</h2>
+          </div>
+          <p>Sign in to see trends from your own scan history and manage retention.</p>
+        </div>
+
+        <div class="analytics-grid" id="analytics-grid">
+          <div class="analytics-card"><span>Scans</span><strong id="analytics-count">—</strong></div>
+          <div class="analytics-card"><span>Average similarity</span><strong id="analytics-average">—</strong></div>
+          <div class="analytics-card"><span>Highest similarity</span><strong id="analytics-highest">—</strong></div>
+          <div class="analytics-card"><span>Average AI signal</span><strong id="analytics-ai">—</strong></div>
+        </div>
+
+        <div class="analytics-panels">
+          <div class="analytics-panel">
+            <h3>Source distribution</h3>
+            <div id="source-distribution" class="distribution-list">Sign in to view your data.</div>
+          </div>
+          <div class="analytics-panel">
+            <h3>Retention controls</h3>
+            <p>Automatically purge scans older than the selected number of days.</p>
+            <div class="retention-control">
+              <label for="retention-days">Retention days</label>
+              <input id="retention-days" type="number" min="1" max="3650" value="90" />
+              <button class="button button-secondary" id="retention-button" type="button">Save policy</button>
+              <button class="button button-ghost" id="retention-purge-button" type="button">Purge expired scans</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="integrations-section section container" id="integrations" aria-labelledby="integrations-heading">
+      <div class="section-heading reveal">
+        <div>
+          <span class="section-kicker">Extend your workspace</span>
+          <h2 id="integrations-heading">Corpus and LMS integrations</h2>
+        </div>
+        <p>Build a private reference corpus or import submissions from Canvas and Moodle.</p>
+      </div>
+
+      <div class="integration-grid">
+        <article class="integration-card">
+          <h3>Corpus builder</h3>
+          <p>Import a web page into your private reference corpus.</p>
+          <form id="corpus-form">
+            <label for="corpus-url">Source URL</label>
+            <input id="corpus-url" type="url" placeholder="https://example.edu/source" required />
+            <button class="button button-secondary" type="submit">Import source</button>
+          </form>
+          <form id="corpus-search-form" class="corpus-search">
+            <label for="corpus-query">Search corpus</label>
+            <input id="corpus-query" type="text" minlength="2" placeholder="Search reference documents" />
+            <button class="button button-secondary" type="submit">Search</button>
+          </form>
+          <div id="corpus-results" class="integration-results"></div>
+        </article>
+
+        <article class="integration-card">
+          <h3>LMS submission import</h3>
+          <p>Use a Canvas or Moodle API token to import a submission for analysis.</p>
+          <form id="lms-form" class="lms-form">
+            <label for="lms-provider">Provider</label>
+            <select id="lms-provider">
+              <option value="canvas">Canvas</option>
+              <option value="moodle">Moodle</option>
+            </select>
+            <label for="lms-url">Base URL</label>
+            <input id="lms-url" type="url" placeholder="https://canvas.example.edu" required />
+            <label for="lms-token">API token</label>
+            <input id="lms-token" type="password" autocomplete="off" required />
+            <div class="lms-field-grid">
+              <div><label for="lms-course">Course ID</label><input id="lms-course" required /></div>
+              <div><label for="lms-assignment">Assignment ID</label><input id="lms-assignment" required /></div>
+              <div><label for="lms-submission">Submission ID</label><input id="lms-submission" required /></div>
+            </div>
+            <button class="button button-secondary" type="submit">Import submission</button>
+          </form>
+          <form id="lms-export-form" class="lms-export-form">
+            <label for="lms-export-score">Similarity score to export</label>
+            <input id="lms-export-score" type="number" min="0" max="100" step="0.1" required />
+            <button class="button button-secondary" type="submit">Export score</button>
+          </form>
+          <div id="lms-results" class="integration-results"></div>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -245,6 +338,32 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="auth-modal" id="auth-modal" hidden>
+    <div class="auth-backdrop" data-close-auth></div>
+    <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="auth-close" type="button" data-close-auth aria-label="Close authentication dialog">&times;</button>
+      <span class="section-kicker">Your workspace</span>
+      <h2 id="auth-title">Sign in to Authentiscan</h2>
+      <p>Keep scans private, manage history, and view personal analytics.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" type="button" data-auth-mode="login">Sign in</button>
+        <button class="auth-tab" type="button" data-auth-mode="register">Create account</button>
+      </div>
+
+      <form id="auth-form">
+        <label for="auth-name" id="auth-name-label" hidden>Full name</label>
+        <input id="auth-name" type="text" autocomplete="name" placeholder="Full name" hidden />
+        <label for="auth-email">Email address</label>
+        <input id="auth-email" type="email" autocomplete="email" required />
+        <label for="auth-password">Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" minlength="8" required />
+        <button class="button button-primary" id="auth-submit" type="submit">Sign in</button>
+      </form>
+      <button class="auth-logout" id="auth-logout" type="button" hidden>Sign out</button>
+    </section>
+  </div>
 
   <noscript>
     <div class="no-js-warning">JavaScript is required for the live scanner.</div>
