@@ -1,5 +1,9 @@
 # Authentiscan 🚀
 
+<p align="center">
+  <img src="static/logo/logo.svg" alt="Authentiscan brand mark" width="120" />
+</p>
+
 ## AI-Powered Plagiarism Detection for Academic & Professional Integrity
 
 ---

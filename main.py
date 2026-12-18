@@ -29,13 +29,12 @@ from urllib.parse import quote
 from io import BytesIO
 from typing import List
 
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.pagesizes import letter
 
 from docx import Document
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from database import engine, get_db, Base, ensure_schema
@@ -56,11 +55,11 @@ import html
 import tempfile
 import socket
 import ipaddress
+import zipfile
+from xml.etree import ElementTree
 from urllib.parse import urlparse
 
 from striprtf.striprtf import rtf_to_text
-from odf.opendocument import load as load_odf
-from odf import teletype
 
 # ---------------------------
 # CONFIG
@@ -76,6 +75,7 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 MODEL_NAME = "paraphrase-MiniLM-L3-v2"
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
+LOGO_PATH = STATIC_DIR / "logo" / "logo.png"
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get("ALLOWED_ORIGINS", "").split(",")
@@ -159,12 +159,13 @@ async def add_security_headers(request: Request, call_next):
 
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    logger.warning("Rate limit exceeded for %s: %s", request.url.path, exc)
     return JSONResponse(status_code=429, content={"detail": "Too many requests. Please slow down."})
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Unhandled error: {exc}")
+    logger.error("Unhandled error for %s: %s", request.url.path, exc)
     return JSONResponse(status_code=500, content={"detail": "Internal server error."})
 
 # ---------------------------
@@ -326,21 +327,33 @@ def extract_docx_text(file_bytes: bytes) -> str:
 
 
 def extract_odt_text(file_bytes: bytes) -> str:
+    path: str | None = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=".odt") as tmp:
             tmp.write(file_bytes)
             path = tmp.name
-        document = load_odf(path)
-        text = teletype.extractText(document.text)
-        os.remove(path)
-        return text
+        with zipfile.ZipFile(path) as archive:
+            content = archive.read("content.xml")
+        root = ElementTree.fromstring(content)
+        paragraphs = [
+            "".join(element.itertext())
+            for element in root.iter()
+            if element.tag.endswith("}p")
+        ]
+        return "\n".join(paragraphs)
     except Exception as exc:
-        if "path" in locals():
+        if path is not None:
             try:
                 os.remove(path)
             except OSError:
                 pass
         raise HTTPException(status_code=400, detail="Unable to read this ODT file.") from exc
+    finally:
+        if path is not None and os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError as exc:
+                logger.warning("Unable to remove temporary ODT file %s: %s", path, exc)
 
 # ---------------------------
 # VALIDATION
@@ -512,7 +525,7 @@ def save_scan(
     scan_record = ScanHistory(
         submitted_text=text[:5000],
         overall_similarity=result.get("overall_similarity", 0),
-        created_at=datetime.datetime.utcnow(),
+        created_at=datetime.datetime.now(datetime.timezone.utc),
         user_id=current_user.id if current_user else None,
         ai_probability=ai_generated.get("probability"),
         ai_label=ai_generated.get("label"),
@@ -533,6 +546,9 @@ def generate_pdf_report(scan_result: dict) -> str:
     doc = SimpleDocTemplate(report_path, pagesize=letter)
     styles = getSampleStyleSheet()
     elements = []
+
+    elements.append(Image(str(LOGO_PATH), width=52, height=52))
+    elements.append(Spacer(1, 10))
 
     title = Paragraph("<b>Authentiscan Plagiarism Report</b>", styles["Title"])
     elements.append(title)
@@ -687,7 +703,7 @@ def scan_text(
     """
     Analyze provided text, save a ScanHistory record, and return analysis result.
     """
-    # compute analysis result first
+    logger.debug("Received %s request for text scan", request.method)
     result = analyze_text(body.text, db=db)
 
     # create and persist scan record
@@ -712,6 +728,7 @@ async def upload_file(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
 ):
+    logger.debug("Received %s request for file upload", request.method)
     filename = (file.filename or "").lower()
     file_bytes = await file.read(MAX_FILE_SIZE + 1)
     validate_file(filename, file_bytes)
@@ -749,6 +766,7 @@ def generate_report(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
+    logger.debug("Received %s request for text report", request.method)
     result = analyze_text(body.text, db=db)
     pdf_path = generate_pdf_report(result)
     background_tasks.add_task(remove_temp_file, pdf_path)
@@ -768,6 +786,7 @@ async def generate_report_upload(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
+    logger.debug("Received %s request for file report", request.method)
     filename = (file.filename or "").lower()
     file_bytes = await file.read(MAX_FILE_SIZE + 1)
     validate_file(filename, file_bytes)
@@ -878,7 +897,7 @@ def purge_history(
         .first()
     )
     days = setting.days if setting else 90
-    cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)
     deleted = (
         db.query(ScanHistory)
         .filter(ScanHistory.user_id == current_user.id, ScanHistory.created_at < cutoff)
@@ -953,6 +972,7 @@ def search_corpus(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    logger.debug("Corpus search requested by user %s", current_user.id)
     query = q.strip()
     if len(query) < 2:
         raise HTTPException(status_code=400, detail="Search text is too short.")
@@ -1016,6 +1036,7 @@ def export_lms_result(
     body: LMSExportRequest,
     current_user: User = Depends(get_current_user),
 ):
+    logger.debug("LMS export requested by user %s", current_user.id)
     try:
         return export_lms_score(
             body.provider,

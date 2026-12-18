@@ -35,7 +35,10 @@ def create_access_token(user_id: int) -> str:
 def decode_access_token(token: str) -> int:
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        user_id = int(payload.get("sub"))
+        subject = payload.get("sub")
+        if subject is None:
+            raise ValueError("Token subject is missing.")
+        user_id = int(subject)
     except (JWTError, TypeError, ValueError) as exc:
         raise ValueError("Invalid or expired authentication token.") from exc
     return user_id
